@@ -59,7 +59,7 @@ chapkit --version
 uv tool upgrade chapkit
 
 # Upgrade to specific version
-uv tool upgrade [email protected]
+uv tool upgrade chapkit@<version>
 ```
 
 ### Uninstall
@@ -76,7 +76,7 @@ uv tool uninstall chapkit
 uvx chapkit init my-service
 
 # Pin to specific version
-uvx [email protected] init my-service
+uvx chapkit@<version> init my-service
 ```
 
 ---
@@ -631,21 +631,22 @@ This approach:
 
 **Accessing Data**
 
-The compose service name is your project slug (`my-service` below); replace it
-with whatever `chapkit init` named for you.
+The compose service name is your project slug, with hyphens turned into
+underscores (`my_service` below); replace it with whatever `chapkit init` named
+for you.
 
 ```bash
 # List files in data directory
-docker compose exec my-service ls /work/data
+docker compose exec my_service ls /work/data
 
 # Copy database out of container
-docker compose cp my-service:/work/data/chapkit.db ./backup.db
+docker compose cp my_service:/work/data/chapkit.db ./backup.db
 
 # Copy database into container
-docker compose cp ./mydata.db my-service:/work/data/chapkit.db
+docker compose cp ./mydata.db my_service:/work/data/chapkit.db
 
-# Direct SQLite access
-docker compose exec my-service sqlite3 /work/data/chapkit.db ".tables"
+# Inspect the database: the image has no sqlite3 CLI, so open the copy on the host
+sqlite3 ./backup.db ".tables"
 ```
 
 **Volume Management**
@@ -673,7 +674,7 @@ volumes:
   - ./data:/work/data  # Host path:container path
 ```
 
-The container runs as root, so no UID/GID gymnastics are needed on Linux - it can read and write any host path you bind-mount.
+The service runs as the unprivileged `chapkit` user (uid/gid 1000), so on Linux the bind-mounted directory must be writable by that uid, for example with `sudo chown -R 1000:1000 ./data`.
 
 ### Access Services
 
