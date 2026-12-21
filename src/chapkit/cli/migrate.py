@@ -17,6 +17,7 @@ import typer
 import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from chapkit.cli.base_images import base_image_references
 from chapkit.cli.mlproject import (
     CANONICAL_FILENAMES,
     TYPE_MAP,
@@ -1028,6 +1029,7 @@ def _run(
         "PROJECT_CLASS_NAME": _python_class_name(mlproject.name),
         "PROJECT_DESCRIPTION": project_description,
         "BASE_IMAGE": resolved_base_image,
+        "BASE_IMAGES": base_image_references(),
         "LANGUAGE": language,
         "TRAIN_COMMAND": train_command,
         "PREDICT_COMMAND": predict_command,

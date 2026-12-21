@@ -81,7 +81,7 @@ The ewars model ([`main.py`](https://github.com/chap-models/chapkit_ewars_model/
 
 ## Step 4 — Build a Docker image
 
-The scaffolded `Dockerfile` works out of the box for Python models — `FROM ghcr.io/dhis2-chap/chapkit-py:latest`, `uv sync --frozen`, then `uvicorn main:app` on container port 8000 with a `/health` healthcheck. The scaffolded `compose.yml` maps host port 9090 to container 8000.
+The scaffolded `Dockerfile` works out of the box for Python models — `FROM ghcr.io/dhis2-chap/chapkit-py:latest@sha256:...`, `uv sync --frozen`, then `uvicorn main:app` on container port 8000 with a `/health` healthcheck. The scaffolded `compose.yml` maps host port 9090 to container 8000.
 
 ```bash
 docker build --build-arg GIT_REVISION=$(git rev-parse HEAD) -t my-model:dev .
@@ -96,6 +96,17 @@ The `GIT_REVISION` build argument is optional. When set, the Dockerfile exports 
 - `ghcr.io/dhis2-chap/chapkit-r:latest` — minimal R + `renv` + `pak`, no preinstalled R packages (multi-arch).
 - `ghcr.io/dhis2-chap/chapkit-r-tidyverse:latest` — R + tidyverse + Posit forecasting / ML stack (fable, tsibble, feasts, forecast, ranger, xgboost, glmnet, lubridate, janitor, ...) (multi-arch).
 - `ghcr.io/dhis2-chap/chapkit-r-inla:latest` — R + INLA + spatial / time-series stack (amd64 only; add `--platform=linux/amd64` and expect emulation on Apple Silicon).
+
+The scaffolded `FROM` line pins the base image by digest (`<image>:latest@sha256:<digest>`), so rebuilding the same commit gives the same image. Keep that form when you swap images; `docker buildx imagetools inspect ghcr.io/dhis2-chap/<image>:latest` prints the current digest. To keep the digest current, enable Dependabot's `docker` ecosystem in your repository (`.github/dependabot.yml`):
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+```
 
 See [MLproject Runner → Running in a Container](mlproject-runner.md#running-in-a-container) for the full image table (sizes, architectures, contents) and [chapkit mlproject migrate → Base image auto-detection](mlproject-migrate.md#base-image-auto-detection) for how the right base is picked when adopting an existing MLproject.
 

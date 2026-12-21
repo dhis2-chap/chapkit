@@ -8,21 +8,18 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from chapkit.cli.base_images import base_image_references
 from chapkit.cli.cli import app
 
 
 @pytest.mark.parametrize(
     ("template", "expected_from", "expects_amd64"),
     [
-        ("fn-py", "FROM ghcr.io/dhis2-chap/chapkit-py:latest", False),
-        ("shell-py", "FROM ghcr.io/dhis2-chap/chapkit-py:latest", False),
-        ("shell-r", "FROM ghcr.io/dhis2-chap/chapkit-r:latest", False),
-        ("shell-r-tidyverse", "FROM ghcr.io/dhis2-chap/chapkit-r-tidyverse:latest", False),
-        (
-            "shell-r-inla",
-            "FROM --platform=${BASE_PLATFORM} ghcr.io/dhis2-chap/chapkit-r-inla:latest",
-            True,
-        ),
+        ("fn-py", "FROM {chapkit-py}", False),
+        ("shell-py", "FROM {chapkit-py}", False),
+        ("shell-r", "FROM {chapkit-r}", False),
+        ("shell-r-tidyverse", "FROM {chapkit-r-tidyverse}", False),
+        ("shell-r-inla", "FROM --platform=${BASE_PLATFORM} {chapkit-r-inla}", True),
     ],
 )
 def test_init_dockerfile_and_compose_per_template(
@@ -43,7 +40,15 @@ def test_init_dockerfile_and_compose_per_template(
     dockerfile = (project_dir / "Dockerfile").read_text()
     compose_yml = (project_dir / "compose.yml").read_text()
 
-    assert expected_from in dockerfile
+    references = base_image_references()
+    expected_from = re.sub(r"\{(chapkit-[a-z-]+)\}", lambda match: references[match[1]], expected_from)
+    assert f"{expected_from}\n" in dockerfile
+    # Every base image is pinned by digest, so rebuilding the same commit gives the same image.
+    from_lines = [line for line in dockerfile.splitlines() if line.startswith("FROM")]
+    assert from_lines
+    assert all(
+        re.search(r"ghcr\.io/dhis2-chap/chapkit-[a-z-]+:latest@sha256:[0-9a-f]{64}$", line) for line in from_lines
+    )
 
     # GIT_REVISION is baked into every image and forwarded by compose as a build arg.
     assert 'ARG GIT_REVISION=""' in dockerfile

@@ -9,6 +9,7 @@ from typing import Annotated
 import typer
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from .base_images import base_image_references
 from .requirements import chapkit_requirement
 
 
@@ -141,6 +142,7 @@ def init_command(
         "WITH_VALIDATION": with_validation,
         "TEMPLATE": template,
         "CHAPKIT_REQUIREMENT": _get_chapkit_requirement(),
+        "BASE_IMAGES": base_image_references(),
     }
 
     typer.echo("Generating project files...")

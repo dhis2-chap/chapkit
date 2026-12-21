@@ -59,7 +59,7 @@ chapkit --version
 uv tool upgrade chapkit
 
 # Upgrade to specific version
-uv tool upgrade [email protected]
+uv tool upgrade chapkit@<version>
 ```
 
 ### Uninstall
@@ -76,7 +76,7 @@ uv tool uninstall chapkit
 uvx chapkit init my-service
 
 # Pin to specific version
-uvx [email protected] init my-service
+uvx chapkit@<version> init my-service
 ```
 
 ---
@@ -454,7 +454,9 @@ The generated `main.py` varies by template:
 **`shell-r` / `shell-r-tidyverse` / `shell-r-inla`:**
 - Same `ShellModelRunner` shape as `shell-py` but the commands invoke `Rscript scripts/train.R …`
 - **Scripts Directory**: `scripts/train.R` and `scripts/predict.R`
-- **Dockerfile**: `FROM ghcr.io/dhis2-chap/chapkit-r:latest` (`shell-r`), `chapkit-r-tidyverse:latest` (`shell-r-tidyverse`), or `chapkit-r-inla:latest` (`shell-r-inla`, amd64-pinned)
+- **Dockerfile**: `FROM ghcr.io/dhis2-chap/chapkit-r:latest@sha256:...` (`shell-r`), `chapkit-r-tidyverse:latest@sha256:...` (`shell-r-tidyverse`), or `chapkit-r-inla:latest@sha256:...` (`shell-r-inla`, amd64-pinned)
+
+Every template pins its base image by digest: the `FROM` line names the chapkit-images build the installed chapkit version was released against, so rebuilding the same commit gives the same image. To move to a newer base image, update the digest (or let Dependabot's `docker` ecosystem do it for you, see [Deploying to chap-core](deploying-to-chap-core.md#step-4-build-a-docker-image)).
 
 **Example structure (`fn-py` template):**
 
@@ -631,21 +633,22 @@ This approach:
 
 **Accessing Data**
 
-The compose service name is your project slug (`my-service` below); replace it
-with whatever `chapkit init` named for you.
+The compose service name is your project slug, with hyphens turned into
+underscores (`my_service` below); replace it with whatever `chapkit init` named
+for you.
 
 ```bash
 # List files in data directory
-docker compose exec my-service ls /work/data
+docker compose exec my_service ls /work/data
 
 # Copy database out of container
-docker compose cp my-service:/work/data/chapkit.db ./backup.db
+docker compose cp my_service:/work/data/chapkit.db ./backup.db
 
 # Copy database into container
-docker compose cp ./mydata.db my-service:/work/data/chapkit.db
+docker compose cp ./mydata.db my_service:/work/data/chapkit.db
 
-# Direct SQLite access
-docker compose exec my-service sqlite3 /work/data/chapkit.db ".tables"
+# Inspect the database: the image has no sqlite3 CLI, so open the copy on the host
+sqlite3 ./backup.db ".tables"
 ```
 
 **Volume Management**
@@ -673,7 +676,7 @@ volumes:
   - ./data:/work/data  # Host path:container path
 ```
 
-The container runs as root, so no UID/GID gymnastics are needed on Linux - it can read and write any host path you bind-mount.
+The service runs as the unprivileged `chapkit` user (uid/gid 1000), so on Linux the bind-mounted directory must be writable by that uid, for example with `sudo chown -R 1000:1000 ./data`.
 
 ### Access Services
 

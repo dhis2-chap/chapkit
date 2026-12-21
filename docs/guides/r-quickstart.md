@@ -113,7 +113,7 @@ These fields land in `config.yml` (in the script's working directory) at runtime
 
 ```r
 config <- yaml::yaml.load_file("config.yml")
-n_lags <- config$user_option_values$n_lags
+n_lags <- config$n_lags
 ```
 
 While you're in `main.py`, fill in the `MLServiceInfo` block: your name, email, model description, period type. That metadata is what chap-core shows users.
