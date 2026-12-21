@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from chapkit.cli.base_images import base_image_references
 from chapkit.cli.cli import app
 from chapkit.cli.migrate import (
     Action,
@@ -358,6 +359,24 @@ def test_detect_base_image_mixed_with_tidyverse_flags_rationale(tmp_path: Path) 
     assert "install_packages.R" in rationale or "renv.lock" in rationale
 
 
+@pytest.mark.parametrize("base_image", ["chapkit-py", "chapkit-r", "chapkit-r-tidyverse", "chapkit-r-inla"])
+def test_migrate_dockerfile_pins_base_image_by_digest(tmp_path: Path, base_image: str) -> None:
+    """Every base image a migration can pick is written as <image>:<tag>@sha256:..."""
+    _seed_project(
+        tmp_path,
+        MINIMALIST_MLPROJECT,
+        {"train.R": "x <- 1\n", "predict.R": "x <- 1\n"},
+    )
+    runner = CliRunner()
+    result = runner.invoke(app, ["mlproject", "migrate", str(tmp_path), "--yes", "--base-image", base_image])
+    assert result.exit_code == 0, result.output
+
+    from_lines = [line for line in (tmp_path / "Dockerfile").read_text().splitlines() if line.startswith("FROM")]
+    assert len(from_lines) == 1
+    assert from_lines[0].endswith(f" {base_image_references()[base_image]}")
+    assert re.search(rf"ghcr\.io/dhis2-chap/{base_image}:latest@sha256:[0-9a-f]{{64}}$", from_lines[0])
+
+
 def test_migrate_dockerfile_uses_chapkit_r_tidyverse(tmp_path: Path) -> None:
     """A migrated project with tidyverse imports gets a chapkit-r-tidyverse Dockerfile, no platform pin."""
     _seed_project(
@@ -370,7 +389,8 @@ def test_migrate_dockerfile_uses_chapkit_r_tidyverse(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
 
     dockerfile = (tmp_path / "Dockerfile").read_text()
-    assert "FROM ghcr.io/dhis2-chap/chapkit-r-tidyverse:latest" in dockerfile
+    assert f"FROM {base_image_references()['chapkit-r-tidyverse']}\n" in dockerfile
+    assert "@sha256:" in base_image_references()["chapkit-r-tidyverse"]
     # chapkit-r-tidyverse is multi-arch; no amd64 ARG should be emitted.
     assert "ARG BASE_PLATFORM" not in dockerfile
     assert "--platform=" not in dockerfile
@@ -1236,7 +1256,7 @@ def test_full_run_moves_chaff_and_writes_outputs(tmp_path: Path) -> None:
     dockerfile = (tmp_path / "Dockerfile").read_text()
     # chapkit-r-inla is amd64-only, so the FROM line pins the build platform via ARG.
     assert "ARG BASE_PLATFORM=linux/amd64" in dockerfile
-    assert "FROM --platform=${BASE_PLATFORM} ghcr.io/dhis2-chap/chapkit-r-inla:latest" in dockerfile
+    assert f"FROM --platform=${{BASE_PLATFORM}} {base_image_references()['chapkit-r-inla']}\n" in dockerfile
 
     assert (tmp_path / "CHAPKIT.md").is_file()
     assert (tmp_path / "pyproject.toml").is_file()

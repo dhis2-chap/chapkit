@@ -454,7 +454,9 @@ The generated `main.py` varies by template:
 **`shell-r` / `shell-r-tidyverse` / `shell-r-inla`:**
 - Same `ShellModelRunner` shape as `shell-py` but the commands invoke `Rscript scripts/train.R …`
 - **Scripts Directory**: `scripts/train.R` and `scripts/predict.R`
-- **Dockerfile**: `FROM ghcr.io/dhis2-chap/chapkit-r:latest` (`shell-r`), `chapkit-r-tidyverse:latest` (`shell-r-tidyverse`), or `chapkit-r-inla:latest` (`shell-r-inla`, amd64-pinned)
+- **Dockerfile**: `FROM ghcr.io/dhis2-chap/chapkit-r:latest@sha256:...` (`shell-r`), `chapkit-r-tidyverse:latest@sha256:...` (`shell-r-tidyverse`), or `chapkit-r-inla:latest@sha256:...` (`shell-r-inla`, amd64-pinned)
+
+Every template pins its base image by digest: the `FROM` line names the chapkit-images build the installed chapkit version was released against, so rebuilding the same commit gives the same image. To move to a newer base image, update the digest (or let Dependabot's `docker` ecosystem do it for you, see [Deploying to chap-core](deploying-to-chap-core.md#step-4-build-a-docker-image)).
 
 **Example structure (`fn-py` template):**
 
