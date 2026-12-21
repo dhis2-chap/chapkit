@@ -61,6 +61,8 @@ Arbitrary files at the project root that aren't in the chaff list stay put — s
 
 Override the detection with `--base-image {chapkit-py,chapkit-r,chapkit-r-tidyverse,chapkit-r-inla}`.
 
+The generated `FROM` line pins the chosen image by digest (`<image>:latest@sha256:<digest>`), using the chapkit-images build the installed chapkit version was released against, so rebuilding the same commit gives the same image.
+
 ## Dynamic config becomes a typed class
 
 Whatever you declared in `user_options` in the MLproject is emitted as typed fields on a `BaseConfig` subclass in the generated `main.py`. For an EWARS-style MLproject:

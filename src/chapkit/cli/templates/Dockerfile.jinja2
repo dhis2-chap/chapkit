@@ -6,18 +6,18 @@
 # on Apple Silicon too via Rosetta. Switch to shell-r-tidyverse or shell-r at scaffold
 # time if you don't need INLA - those base images are smaller and multi-arch.
 ARG BASE_PLATFORM=linux/amd64
-FROM --platform=${BASE_PLATFORM} ghcr.io/dhis2-chap/chapkit-r-inla:latest
+FROM --platform=${BASE_PLATFORM} {{ BASE_IMAGES["chapkit-r-inla"] }}
 {% elif TEMPLATE == "shell-r-tidyverse" %}
 # chapkit-r-tidyverse ships R + tidyverse + the modern Posit forecasting stack
 # (fable, tsibble, feasts, forecast, ranger, xgboost, glmnet, lubridate, janitor, ...).
 # Multi-arch - no platform pin needed.
-FROM ghcr.io/dhis2-chap/chapkit-r-tidyverse:latest
+FROM {{ BASE_IMAGES["chapkit-r-tidyverse"] }}
 {% elif TEMPLATE == "shell-r" %}
 # chapkit-r is a minimal R image (R + renv + pak, no extra ML packages). Multi-arch.
 # Switch to chapkit-r-tidyverse or chapkit-r-inla if you need a richer stack.
-FROM ghcr.io/dhis2-chap/chapkit-r:latest
+FROM {{ BASE_IMAGES["chapkit-r"] }}
 {% else %}
-FROM ghcr.io/dhis2-chap/chapkit-py:latest
+FROM {{ BASE_IMAGES["chapkit-py"] }}
 {% endif %}
 
 # Build steps run as root; the service itself runs as the unprivileged `chapkit`

@@ -35,3 +35,17 @@ updates:
       frontend-dependencies:
         patterns:
           - "*"
+
+  # Digests of the chapkit base images that `chapkit init` and `chapkit mlproject
+  # migrate` write into a model's Dockerfile. The templates read them from this file.
+  - package-ecosystem: "docker"
+    directory: "/src/chapkit/cli/templates/base-images"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      chapkit-base-images:
+        patterns:
+          - "*"

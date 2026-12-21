@@ -5,9 +5,9 @@
 # on Apple Silicon too via Rosetta. Use chapkit-r instead if you don't need INLA - it's
 # smaller and multi-arch.
 ARG BASE_PLATFORM=linux/amd64
-FROM --platform=${BASE_PLATFORM} ghcr.io/dhis2-chap/chapkit-r-inla:latest
+FROM --platform=${BASE_PLATFORM} {{ BASE_IMAGES["chapkit-r-inla"] }}
 {% else %}
-FROM ghcr.io/dhis2-chap/{{ BASE_IMAGE }}:latest
+FROM {{ BASE_IMAGES[BASE_IMAGE] }}
 {% endif %}
 
 # Build steps run as root; the service itself runs as the unprivileged `chapkit`
